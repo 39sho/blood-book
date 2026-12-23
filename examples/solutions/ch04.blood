@@ -1,0 +1,55 @@
+namespace answers.ch04
+
+/// 読書記録。rating は省略できるフィールド。
+@derive(Eq)
+pub struct ReadingBook {
+    title: str,
+    pages: u64,
+    rating: Option<u64>,
+}
+
+/// 未評価の本を作る。
+pub fn ReadingBook.new(title: str, pages: u64) -> ReadingBook {
+    ReadingBook { title: title.clone(), pages, rating: .None }
+}
+
+/// 評価を付ける。1〜5 の範囲外は無視する。
+pub fn ReadingBook.rate(mut b: ReadingBook, stars: u64) {
+    if stars >= 1 && stars <= 5 {
+        b.rating = .Some(stars)
+    }
+}
+
+/// 本の紹介文を返す。rating の有無で文を変える。
+pub fn ReadingBook.summary(b: ReadingBook) -> str {
+    match b.rating {
+        .Some(stars) => "「${b.title}」（${b.pages}ページ、評価 $stars）",
+        .None => "「${b.title}」（${b.pages}ページ、未評価）",
+    }
+}
+
+/// 長編かどうか。
+pub fn ReadingBook.is_long(b: ReadingBook) -> bool {
+    b.pages >= 300
+}
+
+/// ページ数を増やした新しい本を返す。構造体更新構文を使う。
+pub fn ReadingBook.thicker(move b: ReadingBook, extra: u64) -> ReadingBook {
+    ReadingBook { pages: b.pages + extra, ..b }
+}
+
+test "rating, summary and update syntax" {
+    let b = ReadingBook.new("Blood を手で書く本", 320)
+    assert b.rating is .None
+    assert b.summary() == "「Blood を手で書く本」（320ページ、未評価）"
+    assert b.is_long()
+    b.rate(5)
+    assert b.rating is .Some(5)
+    assert b.summary() == "「Blood を手で書く本」（320ページ、評価 5）"
+    b.rate(9)
+    assert b.rating is .Some(5)
+    let big = b.thicker(80)
+    assert big.pages == 400
+    assert big.title == "Blood を手で書く本"
+    assert big.rating is .Some(5)
+}

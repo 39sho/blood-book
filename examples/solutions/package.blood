@@ -1,0 +1,6 @@
+/// 本書の演習解答集。全章の解答をここでまとめて検証する。
+Package {
+    name: "solutions"
+    version: "0.1.0"
+    deps: [Dep { name: "verify", source: .Blood }]
+}

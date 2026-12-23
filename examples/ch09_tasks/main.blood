@@ -1,0 +1,70 @@
+namespace ch09
+
+/// 2つの腕を並行に走らせ、両方の結果がそろうまで待つ。
+pub fn parallel_add(x: u64, y: u64) -> u64 needs { std.tasks.Tasks } {
+    let (a, b) = all { x * 2, y + 3 }
+    a + b
+}
+
+/// 各要素を2乗した新しい Vec を返す。順序は保たれる。
+pub fn squares(xs: Vec<u64>) -> Vec<u64> needs { std.tasks.Tasks } {
+    std.tasks.par_map(xs.view_of()) { x => x * x }
+}
+
+/// n 個のタスクを fork し、Atomic カウンタを1ずつ増やす。
+pub fn count_parallel(n: u64) -> u64 needs { std.tasks.Tasks } {
+    let counter = std.sync.Atomic.new<u64>(0u64)
+    scope {
+        for _ in 0..n {
+            let t = fork {
+                counter.fetch_add(1u64, std.sync.Ordering.Relaxed)
+            }
+            let _ = std.tasks.Task.join_ok(move t)
+        }
+    }
+    std.sync.Atomic.into_inner(move counter)
+}
+
+/// どちらか早い方を採用し、負けた方はキャンセルして待ち合わせる。
+pub fn first_of(a: u64, b: u64) -> u64 needs { std.tasks.Tasks } {
+    race {
+        a,
+        b,
+    }
+}
+
+/// 失敗する腕があっても、最初に成功した値を返す。
+pub fn first_ok() -> u64 needs { std.tasks.Tasks } {
+    race_ok {
+        { std.tasks.fiber_sleep(1_000_000u64); 99u64 },
+        { 7u64 },
+    }
+}
+
+test "all waits for both arms and combines them" {
+    provide { std.tasks.Tasks.Deterministic } {
+        assert parallel_add(10, 4) == 27
+    }
+}
+
+test "par_map keeps the input order" {
+    provide { std.tasks.PoolTasks } {
+        let xs: Vec<u64> = [1, 2, 3, 4, 5]
+        let ys = squares(xs)
+        let want: Vec<u64> = [1, 4, 9, 16, 25]
+        assert ys == want
+    }
+}
+
+test "eight forked tasks each increment an atomic counter once" {
+    provide { std.tasks.PoolTasks } {
+        assert count_parallel(8) == 8
+    }
+}
+
+test "race returns the first arm and race_ok keeps the first success" {
+    provide { std.tasks.Tasks.Deterministic } {
+        assert first_of(3, 4) == 3
+        assert first_ok() == 7
+    }
+}

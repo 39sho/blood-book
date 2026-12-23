@@ -1,0 +1,6 @@
+/// 読書メモを JSON ファイルに保存する小さな CLI。
+Package {
+    name: "reading_log"
+    version: "0.1.0"
+    entry: "reading_log.main"
+}

@@ -1,0 +1,41 @@
+namespace ch06.shelf
+
+/// 本棚。Vec<Book> を所有し、追加や集計をメソッドで提供する。
+pub struct Shelf {
+    priv books: Vec<ch06.model.Book>,
+}
+
+/// 空の本棚を作る。
+pub fn Shelf.new() -> Shelf {
+    Shelf { books: [] }
+}
+
+/// 本を1冊追加する。本棚を書き換えるので mut。
+pub fn Shelf.add(mut s: Shelf, move book: ch06.model.Book) {
+    s.books.push(book)
+}
+
+/// 本の冊数。
+pub fn Shelf.len(s: Shelf) -> u64 {
+    s.books.len()
+}
+
+/// ページ数の合計。
+pub fn Shelf.total_pages(s: Shelf) -> u64 {
+    let total: u64 = 0
+    for b in s.books {
+        total += b.pages
+    }
+    total
+}
+
+/// 指定した著者の本のタイトルを集める。
+pub fn Shelf.titles_by(s: Shelf, author: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for b in s.books {
+        if b.author == author {
+            out.push(b.title.clone())
+        }
+    }
+    out
+}

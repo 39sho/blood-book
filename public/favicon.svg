@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="13" fill="#a31621"/>
+  <rect x="5" y="5" width="54" height="54" rx="9" fill="none" stroke="#fbf1e6" stroke-opacity=".55" stroke-width="2"/>
+  <text x="32" y="46" text-anchor="middle" font-size="42" font-weight="700" font-family="'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif" fill="#fbf1e6">血</text>
+</svg>

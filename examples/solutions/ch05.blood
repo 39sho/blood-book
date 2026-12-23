@@ -1,0 +1,55 @@
+namespace answers.ch05
+
+/// 引き出しの失敗。エラー型は enum にする。
+@derive(Copy, Eq)
+pub enum AccountError {
+    Zero,
+    Insufficient { balance: u64, amount: u64 },
+}
+
+/// 残高から amount を引き出す。失敗は fails に宣言する。
+pub fn withdraw(balance: u64, amount: u64) -> u64 fails { AccountError } {
+    if amount == 0 { fail .Zero }
+    if amount > balance { fail .Insufficient { balance, amount } }
+    balance - amount
+}
+
+/// 引き出しの結果を日本語で説明する。
+pub fn describe_withdraw(balance: u64, amount: u64) -> str {
+    try {
+        let left = withdraw(balance, amount)?
+        "残高は $left 円"
+    } catch {
+        AccountError.Zero => "金額が 0 です",
+        AccountError.Insufficient { balance, amount } => "残高 $balance 円では $amount 円を引き出せません",
+    }
+}
+
+/// フラグをファイルに保存する。defer で必ずハンドルを閉じる。
+pub fn save_flag(path: str, flag: bool) -> () needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Truncate)?
+    defer std.sys.Fs.close_quiet(move fd)
+    if flag {
+        std.sys.Fs.write_all(fd, "on")?
+    } else {
+        std.sys.Fs.write_all(fd, "off")?
+    }
+}
+
+test "withdraw fails with typed errors and ?? gives a default" {
+    assert (withdraw(100, 30) ?? 0) == 70
+    assert (withdraw(100, 0) ?? 0) == 0
+    assert (withdraw(100, 150) ?? 0) == 0
+    assert describe_withdraw(100, 30) == "残高は 70 円"
+    assert describe_withdraw(100, 0) == "金額が 0 です"
+    assert describe_withdraw(100, 150) == "残高 100 円では 150 円を引き出せません"
+}
+
+test "save_flag works under MemFs" {
+    provide { std.sys.MemFs } {
+        save_flag("/flag.txt", true)?
+        assert std.sys.Fs.read_text("/flag.txt")? == "on"
+        save_flag("/flag.txt", false)?
+        assert std.sys.Fs.read_text("/flag.txt")? == "off"
+    }
+}

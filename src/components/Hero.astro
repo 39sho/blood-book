@@ -1,0 +1,131 @@
+---
+import { bookParts } from '../data/book.mjs';
+
+const entry = Astro.locals.starlightRoute.entry;
+const data = entry.data;
+const { tagline, actions = [] } = data.hero || {};
+const isNotFound = entry.id === '404';
+const partLinks = bookParts
+	.filter((part) => ['part-1', 'part-2', 'part-3', 'part-4', 'appendix'].includes(part.id))
+	.map((part) => ({ label: part.label, href: `/${part.items[0].slug}/` }));
+---
+
+{
+	isNotFound ? (
+		<section class="book-hero book-hero-notfound" aria-labelledby="book-hero-title">
+			<div class="book-hero-noise" aria-hidden="true" />
+			<div class="book-hero-inner">
+				<div class="book-hero-copy">
+					<p class="book-hero-eyebrow">
+						<span class="book-hero-seal book-hero-seal-code" aria-hidden="true">
+							404
+						</span>
+						<span>Not found</span>
+						<span class="book-hero-slash">/</span>
+						<span>Blood を手で書く本</span>
+					</p>
+					<h1 id="_top" class="book-hero-title">
+						<span class="book-hero-line">ページが</span>
+						<span class="book-hero-line book-hero-em">見つかりません。</span>
+					</h1>
+					<p class="book-hero-sub">
+						URL を確認するか、検索（<kbd>Ctrl</kbd> + <kbd>K</kbd>）を使ってください。本の目次はホームにあります。
+					</p>
+					<div class="book-actions">
+						<a class="book-btn book-btn-primary" href="/">
+							<span>ホームへ戻る</span>
+							<span class="book-btn-arrow" aria-hidden="true">
+								→
+							</span>
+						</a>
+						<a class="book-btn book-btn-ghost" href="/guide/preface/">
+							<span>前書きから読む</span>
+							<span class="book-btn-arrow" aria-hidden="true">
+								→
+							</span>
+						</a>
+					</div>
+					<nav class="book-notfound-links" aria-label="章へ直接移動">
+						<span>直接移動：</span>
+						{partLinks.map((part) => (
+							<a href={part.href}>{part.label}</a>
+						))}
+					</nav>
+				</div>
+				<div class="book-hero-art" aria-hidden="true">
+					<div class="book-art-disc" />
+					<div class="book-seal book-seal-notfound">
+						<span class="book-seal-top">NOT FOUND</span>
+						<span class="book-seal-glyph book-seal-glyph-code">404</span>
+						<span class="book-seal-bottom">道に迷いました</span>
+					</div>
+					<div class="book-art-edition">
+						<span class="book-art-number">0.0.19</span>
+						<span class="book-art-caption">Page not found</span>
+					</div>
+					<span class="book-art-cross book-art-cross-one" />
+					<span class="book-art-cross book-art-cross-two" />
+				</div>
+			</div>
+		</section>
+	) : (
+		<section class="book-hero" aria-labelledby="book-hero-title">
+			<div class="book-hero-noise" aria-hidden="true" />
+			<div class="book-hero-inner">
+				<div class="book-hero-copy">
+					<p class="book-hero-eyebrow">
+						<span class="book-hero-seal" aria-hidden="true">
+							血
+						</span>
+						<span>非公式学習ガイド</span>
+						<span class="book-hero-slash">/</span>
+						<span>Blood 0.0.19</span>
+					</p>
+					<h1 id="_top" class="book-hero-title">
+						<span class="book-hero-line">Blood を</span>
+						<span class="book-hero-line book-hero-em">手で書く本</span>
+					</h1>
+					{tagline && <p class="book-hero-sub" set:html={tagline} />}
+					<div class="book-actions">
+						{actions.map(({ link: href, text }, index) => (
+							<a
+								class:list={[
+									'book-btn',
+									{ 'book-btn-primary': index === 0, 'book-btn-ghost': index !== 0 },
+								]}
+								href={href}
+							>
+								<span>{text}</span>
+								<span class="book-btn-arrow" aria-hidden="true">
+									→
+								</span>
+							</a>
+						))}
+					</div>
+					<p class="book-hero-catch">血は赤い。コードは手で書く。</p>
+				</div>
+
+				<div class="book-hero-art" aria-hidden="true">
+					<div class="book-art-disc" />
+					<p class="book-art-vertical">所有権　失敗　検証　並行性</p>
+					<div class="book-seal">
+						<span class="book-seal-top">BLOOD · 0.0.19</span>
+						<span class="book-seal-glyph">血</span>
+						<span class="book-seal-bottom">手で書く本</span>
+					</div>
+					<div class="book-art-edition">
+						<span class="book-art-number">0.0.19</span>
+						<span class="book-art-caption">Early pre-alpha / verified</span>
+					</div>
+					<span class="book-art-cross book-art-cross-one" />
+					<span class="book-art-cross book-art-cross-two" />
+				</div>
+			</div>
+			<div class="book-hero-foot">
+				<span>全10章＋寄り道＋付録 A–D</span>
+				<span>66 テスト成功</span>
+				<span>ネイティブ / WebAssembly</span>
+			</div>
+		</section>
+	)
+}

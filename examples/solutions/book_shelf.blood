@@ -1,0 +1,25 @@
+namespace answers06.shelf
+
+/// 本棚。第6章の演習用に複数ファイルで定義する。
+pub struct Shelf {
+    priv books: Vec<answers06.model.Book>,
+}
+
+pub fn Shelf.new() -> Shelf {
+    Shelf { books: [] }
+}
+
+pub fn Shelf.add(mut s: Shelf, move book: answers06.model.Book) {
+    s.books.push(book)
+}
+
+/// min_pages 以上のページ数の本のタイトルを集める。
+pub fn Shelf.long_titles(s: Shelf, min_pages: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    for b in s.books {
+        if b.is_longer_than(min_pages) {
+            out.push(b.title.clone())
+        }
+    }
+    out
+}

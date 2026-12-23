@@ -1,0 +1,35 @@
+namespace answers.ch09
+
+/// 並行に 2 乗してから合計する。
+pub fn par_sum(xs: Vec<u64>) -> u64 needs { std.tasks.Tasks } {
+    let squared = std.tasks.par_map(xs.view_of()) { x => x * x }
+    squared.fold(0) { acc, x => acc + x }
+}
+
+/// n 個のタスクを fork し、それぞれ i * i を計算して合計する。
+pub fn fork_squares(n: u64) -> u64 needs { std.tasks.Tasks } {
+    let total: u64 = 0
+    scope {
+        for i in 1..=n {
+            let t = fork { i * i }
+            total += std.tasks.Task.join_ok(move t)
+        }
+    }
+    total
+}
+
+test "par_sum squares in parallel and adds in order" {
+    provide { std.tasks.PoolTasks } {
+        let xs: Vec<u64> = [1, 2, 3, 4, 5]
+        assert par_sum(xs) == 55
+        let empty: Vec<u64> = []
+        assert par_sum(empty) == 0
+    }
+}
+
+test "fork_squares joins every child" {
+    provide { std.tasks.PoolTasks } {
+        assert fork_squares(5) == 55
+        assert fork_squares(0) == 0
+    }
+}

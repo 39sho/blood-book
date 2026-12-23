@@ -1,0 +1,17 @@
+namespace answers06.model
+
+/// 本棚に入れる本。
+pub struct Book {
+    pub title: str,
+    pub pages: u64,
+}
+
+/// 本を作る。
+pub fn Book.new(title: str, pages: u64) -> Book {
+    Book { title: title.clone(), pages }
+}
+
+/// 指定ページ数以上か。
+pub fn Book.is_longer_than(b: Book, min_pages: u64) -> bool {
+    b.pages >= min_pages
+}

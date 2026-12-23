@@ -1,0 +1,4 @@
+Package {
+    name: "ch05_effects"
+    version: "0.1.0"
+}

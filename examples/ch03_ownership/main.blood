@@ -1,0 +1,87 @@
+namespace ch03
+
+/// 所有権を奪わず、タグを1つ追記する。
+pub fn add_tag(mut tags: Vec<str>, tag: str) {
+    tags.push(tag.clone())
+}
+
+/// タグを1つずつ所有したまま受け取り、文字数の合計を返す。
+pub fn total_chars(move tags: Vec<str>) -> u64 {
+    let total: u64 = 0
+    for tag in move tags {
+        total += tag.len()
+    }
+    total
+}
+
+/// 一番長いタグを返す。呼び出し側の Vec は借りるだけ。
+pub fn longest(tags: Vec<str>) -> str {
+    let best: str = ""
+    for tag in tags {
+        if tag.len() > best.len() {
+            best = tag.clone()
+        }
+    }
+    best
+}
+
+/// 各要素をその場で掛け算する。xs を書き換えるには呼び出し側にも mut が要る。
+pub fn scale(mut xs: Vec<u64>, factor: u64) {
+    for x in mut xs {
+        x *= factor
+    }
+}
+
+/// 元の Vec を借りて、2倍の値を持つ新しい Vec を返す。
+pub fn doubled(xs: Vec<u64>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for x in xs {
+        out.push(x * 2)
+    }
+    out
+}
+
+test "mut borrow edits the caller's vector" {
+    let tags: Vec<str> = ["rust", "blood"]
+    add_tag(mut tags, "wasm")
+    add_tag(mut tags, "human")
+    assert tags.len() == 4
+    assert tags[3] == "human"
+}
+
+test "move hands ownership to the callee" {
+    let tags: Vec<str> = ["rust", "blood"]
+    let total = total_chars(move tags)
+    assert total == 9
+}
+
+test "clone makes an independent owner" {
+    let original: Vec<str> = ["red", "blue"]
+    let copy = original.clone()
+    add_tag(mut original, "green")
+    assert original.len() == 3
+    assert copy.len() == 2
+    assert original[2] == "green"
+}
+
+test "borrowing lets the caller keep using a value" {
+    let tags: Vec<str> = ["rust", "blood", "wasm"]
+    assert longest(tags) == "blood"
+    assert longest(tags) == "blood"
+}
+
+test "mut loop edits elements in place" {
+    let xs: Vec<u64> = [1, 2, 3]
+    scale(mut xs, 10)
+    assert xs[0] == 10
+    assert xs[1] == 20
+    assert xs[2] == 30
+}
+
+test "borrow to build a new vector" {
+    let xs: Vec<u64> = [1, 2, 3]
+    let ys = doubled(xs)
+    assert xs.len() == 3
+    assert ys.len() == 3
+    assert ys[2] == 6
+}

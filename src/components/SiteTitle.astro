@@ -1,0 +1,9 @@
+---
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title book-site-title">
+	<span class="book-site-seal" aria-hidden="true">血</span>
+	<span class="book-site-name">{siteTitle}</span>
+	<span class="book-site-edition">0.0.19</span>
+</a>

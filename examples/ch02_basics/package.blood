@@ -1,0 +1,4 @@
+Package {
+    name: "ch02_basics"
+    version: "0.1.0"
+}

@@ -1,0 +1,16 @@
+namespace ch01
+
+/// 名前を受け取り、挨拶の一文を返す。
+pub fn greet(name: str) -> str {
+    "こんにちは、$name！\n"
+}
+
+/// プログラムの入口。標準出力に挨拶を書く。
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(greet("Blood"))?
+}
+
+test "greet includes the name" {
+    assert greet("Blood") == "こんにちは、Blood！\n"
+    assert greet("人間") == "こんにちは、人間！\n"
+}

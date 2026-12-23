@@ -1,0 +1,81 @@
+namespace reading_log.tests
+
+test "the model adds, completes, renders and removes entries" {
+    let log = reading_log.model.Log { entries: [] }
+    let id1 = log.add("Blood を手で書く")
+    let id2 = log.add("TRPL を読む")
+    assert id1 == 1 && id2 == 2
+    assert log.len() == 2
+    assert log.mark_done(id1)
+    assert !log.mark_done(id1)
+    let text = log.render()
+    assert text.contains("[x] #1 Blood を手で書く\n")
+    assert text.contains("[ ] #2 TRPL を読む\n")
+    assert log.remove(id2)
+    assert !log.remove(id2)
+    assert log.len() == 1
+    assert log.mark_done(999) == false
+}
+
+test "the CLI parser understands every subcommand" {
+    let add = cli.parse<reading_log.Command>(["add", "読みたい本"])?
+    match add {
+        .Add { title } => assert title == "読みたい本",
+        _ => assert false,
+    }
+    let done = cli.parse<reading_log.Command>(["done", "3"])?
+    match done {
+        .Done { id } => assert id == 3,
+        _ => assert false,
+    }
+    assert cli.parse<reading_log.Command>(["list"])? is .List
+    let remove = cli.parse<reading_log.Command>(["remove", "4"])?
+    match remove {
+        .Remove { id } => assert id == 4,
+        _ => assert false,
+    }
+}
+
+test "commands persist to JSON through the in-memory filesystem" {
+    provide { std.sys.MemFs } {
+        let path = "/reading-log.json"
+        let first = reading_log.execute(.Add { title: "最初の一冊" }, path)?
+        assert first.contains("追加しました: #1")
+        let second = reading_log.execute(.Add { title: "次の一冊" }, path)?
+        assert second.contains("#2")
+        let listing = reading_log.execute(.List, path)?
+        assert listing.contains("[ ] #1 最初の一冊")
+        assert listing.contains("[ ] #2 次の一冊")
+        let done = reading_log.execute(.Done { id: 1 }, path)?
+        assert done.contains("完了")
+        let listing2 = reading_log.execute(.List, path)?
+        assert listing2.contains("[x] #1 最初の一冊")
+        let missing = reading_log.execute(.Done { id: 99 }, path)?
+        assert missing.contains("見つかりません")
+        let removed = reading_log.execute(.Remove { id: 2 }, path)?
+        assert removed.contains("削除")
+        let final = reading_log.execute(.List, path)?
+        assert !final.contains("次の一冊")
+
+        let raw = std.sys.Fs.read_text(path)?
+        assert raw.contains("\"entries\"")
+        assert raw.contains("最初の一冊")
+        let reloaded = reading_log.store.load(path)?
+        assert reloaded.len() == 1
+        let intact = reloaded.render()
+        assert intact.contains("[x] #1 最初の一冊")
+    }
+}
+
+test "a broken JSON file becomes a readable error" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.write("/broken.json", b"{not json")?
+        let failed = try {
+            let _ = reading_log.store.load("/broken.json")?
+            false
+        } catch {
+            reading_log.store.StoreError { message } => message.contains("JSON として読めません"),
+        }
+        assert failed
+    }
+}

@@ -1,0 +1,26 @@
+namespace ch06
+
+/// 本棚の内容を1つの文字列にまとめる。
+pub fn report() -> str {
+    let shelf = ch06.shelf.Shelf.new()
+    shelf.add(ch06.model.Book.from_parts("Blood を手で書く本", "  人間  ", 320))
+    shelf.add(ch06.model.Book.from_parts("小さな本", "人間", 120))
+    let out: str = "冊数: ${shelf.len()}\n"
+    out.push("合計ページ: ${shelf.total_pages()}\n")
+    for title in shelf.titles_by("人間") {
+        out.push("- $title\n")
+    }
+    out
+}
+
+/// プログラムの入口。標準出力へレポートを書く。
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(report())?
+}
+
+test "report includes titles by the author" {
+    let text = report()
+    assert text.contains("冊数: 2\n")
+    assert text.contains("合計ページ: 440\n")
+    assert text.contains("- 小さな本\n")
+}

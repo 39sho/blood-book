@@ -1,0 +1,67 @@
+namespace answers.ch07
+
+/// 最大の要素を返す。空なら .None。
+pub fn largest<T: std.Ord + std.Copy>(xs: Vec<T>) -> Option<T> {
+    let best: Option<T> = .None
+    for x in xs {
+        match best {
+            .Some(b) => if x > b { best = .Some(x) },
+            .None => best = .Some(x),
+        }
+    }
+    best
+}
+
+/// 値段が付いている、という性質。
+pub trait Priced {
+    fn price(x: Self) -> u64;
+}
+
+@derive(Copy, Eq)
+pub struct Tea {
+    cups: u64,
+}
+
+impl Priced for Tea {
+    fn price(x: Tea) -> u64 {
+        x.cups * 300
+    }
+}
+
+@derive(Copy, Eq)
+pub struct Coffee {
+    shots: u64,
+}
+
+impl Priced for Coffee {
+    fn price(x: Coffee) -> u64 {
+        x.shots * 150 + 100
+    }
+}
+
+/// 値段の合計。Priced を実装した型なら何でも受け取る。
+pub fn total_prices<T: Priced>(items: Vec<T>) -> u64 {
+    let sum: u64 = 0
+    for item in items {
+        sum += Priced.price(item)
+    }
+    sum
+}
+
+test "largest works for any Ord type" {
+    let nums: Vec<u64> = [4, 9, 2, 9, 1]
+    assert largest<u64>(nums) is .Some(9)
+    let empty: Vec<u64> = []
+    assert largest<u64>(empty) is .None
+    let signed: Vec<i64> = [-5, 2, -9]
+    assert largest<i64>(signed) is .Some(2)
+}
+
+test "Priced sums different types through a trait bound" {
+    let teas: Vec<Tea> = [Tea { cups: 2 }, Tea { cups: 1 }]
+    assert total_prices(teas) == 900
+    let coffees: Vec<Coffee> = [Coffee { shots: 1 }, Coffee { shots: 3 }]
+    assert total_prices(coffees) == 800
+    let none: Vec<Tea> = []
+    assert total_prices(none) == 0
+}

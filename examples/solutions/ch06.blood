@@ -1,0 +1,13 @@
+namespace answers06
+
+test "a shelf adds books across files and filters long titles" {
+    let shelf = answers06.shelf.Shelf.new()
+    shelf.add(answers06.model.Book.new("短い本", 90))
+    shelf.add(answers06.model.Book.new("長い本", 420))
+    shelf.add(answers06.model.Book.new("普通の本", 300))
+    let long = shelf.long_titles(300)
+    assert long.len() == 2
+    assert long[0] == "長い本"
+    assert long[1] == "普通の本"
+    assert shelf.long_titles(500).len() == 0
+}

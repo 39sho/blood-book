@@ -1,0 +1,146 @@
+namespace ch05
+
+/// 在庫が足りないときのエラー。エラー型は struct か enum にする。
+pub struct OutOfStock {
+    sku: str,
+    want: u64,
+    have: u64,
+}
+
+/// 注文そのものが不正なときのエラー。
+@derive(Copy, Eq)
+pub enum BadOrder {
+    Empty,
+    TooMany { n: u64 },
+}
+
+pub const MAX_ORDER: u64 = 5
+
+/// 在庫から注文数を引く。失敗は fails に宣言する。
+pub fn reserve(stock: u64, want: u64) -> u64 fails { OutOfStock, BadOrder } {
+    if want == 0 { fail .Empty }
+    if want > MAX_ORDER { fail .TooMany { n: want } }
+    if want > stock {
+        fail OutOfStock { sku: "blood-0.0.19", want, have: stock }
+    }
+    stock - want
+}
+
+/// 注文の結果を日本語にする。try / catch ですべての失敗を扱う。
+pub fn describe_order(stock: u64, want: u64) -> str {
+    try {
+        let left = reserve(stock, want)?
+        "確保できた。残り $left 個"
+    } catch {
+        BadOrder.Empty => "数量が 0 です",
+        BadOrder.TooMany { n } => "一度に $n 個は多すぎます",
+        OutOfStock { want, have, .. } => "在庫不足: $want 個欲しいが $have 個しかない",
+    }
+}
+
+/// Option に既定値を与える ?? の例。
+pub fn stock_or_zero(stock: Option<u64>) -> u64 {
+    stock ?? 0
+}
+
+/// 0 以上 100 以下でなければ呼び出し側のバグ。results は常に 100 以下。
+pub fn percent(n: u64) -> u64 requires n <= 100 ensures { r => r <= 100 } {
+    n
+}
+
+/// ファイルを開いて書き、どの終わり方でも defer で閉じる。
+pub fn save_note(path: str, line: str) -> () needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Truncate)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.write_all(fd, line)?
+}
+
+/// defer は成功でも失敗でも逆順に、errdefer は失敗時だけ走る。
+pub fn deferred_log(mut log: Vec<u64>, should_fail: bool) fails { std.NotFound } {
+    defer log.push(1)
+    defer log.push(2)
+    errdefer log.push(3)
+    if should_fail { fail std.NotFound {} }
+}
+
+/// 現在時刻をサービスから受け取る関数。テストでは Clock.Fixed を差し込める。
+pub fn deadline_remaining(deadline: u64) -> str needs { std.sys.Clock } {
+    let now = std.sys.Clock.now()
+    if now > deadline {
+        "期限切れ"
+    } else {
+        "あと ${deadline - now} 秒"
+    }
+}
+
+test "reserve succeeds or fails with a typed error" {
+    assert (reserve(10, 3) ?? 0) == 7
+    assert (reserve(2, 4) ?? 0) == 0
+    let ok = try {
+        reserve(10, 3)?
+    } catch {
+        BadOrder.Empty => 0,
+        BadOrder.TooMany { .. } => 0,
+        OutOfStock { .. } => 0,
+    }
+    assert ok == 7
+    let err = try {
+        reserve(2, 4)?
+        0
+    } catch {
+        OutOfStock { want, have, .. } => want - have,
+        BadOrder.Empty => 0,
+        BadOrder.TooMany { .. } => 0,
+    }
+    assert err == 2
+}
+
+test "describe_order handles every failure" {
+    assert describe_order(10, 3) == "確保できた。残り 7 個"
+    assert describe_order(10, 0) == "数量が 0 です"
+    assert describe_order(10, 8) == "一度に 8 個は多すぎます"
+    assert describe_order(2, 4) == "在庫不足: 4 個欲しいが 2 個しかない"
+}
+
+test "double question mark defaults an Option" {
+    assert stock_or_zero(.Some(9)) == 9
+    assert stock_or_zero(.None) == 0
+}
+
+test "contracts hold for valid inputs" {
+    assert percent(0) == 0
+    assert percent(100) == 100
+}
+
+test "writing a file under in-memory Fs" {
+    provide { std.sys.MemFs } {
+        save_note("/note.txt", "血は赤い")?
+        assert std.sys.Fs.read_text("/note.txt")? == "血は赤い"
+        save_note("/note.txt", "書き直した")?
+        assert std.sys.Fs.read_text("/note.txt")? == "書き直した"
+    }
+}
+
+test "defer runs in reverse and errdefer only on failure" {
+    let ok: Vec<u64> = []
+    deferred_log(mut ok, false)?
+    let ok_want: Vec<u64> = [2, 1]
+    assert ok == ok_want
+
+    let bad: Vec<u64> = []
+    let failed = try {
+        deferred_log(mut bad, true)?
+        false
+    } catch {
+        std.NotFound { .. } => true
+    }
+    assert failed
+    let bad_want: Vec<u64> = [3, 2, 1]
+    assert bad == bad_want
+}
+
+test "a helper can demand Clock and a test can provide it" {
+    provide { std.sys.Clock.Fixed } {
+        assert deadline_remaining(100) == "あと 100 秒"
+    }
+}

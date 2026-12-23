@@ -1,0 +1,83 @@
+namespace answers.ch08
+
+/// 0..=100 に収める。
+pub fn clamp100(n: u64) -> u64 {
+    if n > 100 { 100 } else { n }
+}
+
+test "property: clamp100 is monotonic" {
+    verify.property(seed: 11u64, trials: 200u64) { mut t =>
+        let a = t.draw<u64>()
+        let b = t.draw<u64>()
+        a > b || clamp100(a) <= clamp100(b)
+    }
+}
+
+/// 上限つきカウンタの状態。
+@derive(Copy, Eq, Hash)
+struct CounterState {
+    n: u64,
+}
+
+@derive(Copy, Eq, Hash)
+enum CounterAct {
+    Inc,
+}
+
+/// bug が true だと上限 10 を超えて 11 まで進めてしまうモデル。
+@derive(Copy)
+pub struct CounterModel {
+    bug: bool,
+}
+
+impl verify.Model<CounterState, CounterAct> for CounterModel {
+    fn init(_m: Self, mut out: Vec<CounterState>) {
+        out.push(CounterState { n: 0 })
+    }
+
+    fn actions(_m: Self, s: CounterState, mut out: Vec<CounterAct>) {
+        if s.n < 11 {
+            out.push(CounterAct.Inc)
+        }
+    }
+
+    fn step(m: Self, s: CounterState, _a: CounterAct) -> Option<CounterState> {
+        if m.bug {
+            if s.n < 11 {
+                .Some(CounterState { n: s.n + 1 })
+            } else {
+                .None
+            }
+        } else {
+            if s.n < 10 {
+                .Some(CounterState { n: s.n + 1 })
+            } else {
+                .None
+            }
+        }
+    }
+
+    fn check(_m: Self, s: CounterState, mut broken: Vec<verify.FailureId>) {
+        if s.n > 10 {
+            broken.push(verify.FailureId.invariant("inc", verify.FailureKind.Custom("over_limit")))
+        }
+    }
+}
+
+test "model checker proves the bounded counter stays within 10" {
+    let sp = verify.spec<CounterModel, CounterState, CounterAct>(CounterModel { bug: false })
+    let explored = sp.try_explore(.{ name: "counter-sound", deadlock: false })
+    assert explored.verdict is .Proved { .. }
+    explored.verdict.assert_ok()
+}
+
+test "mutation gate catches the off-by-one counter" {
+    let sp = verify.spec<CounterModel, CounterState, CounterAct>(CounterModel { bug: true })
+    let bad = sp.try_explore(.{ name: "counter-bug", deadlock: false }).verdict
+    verify.breaks(
+        "off-by-one",
+        bad,
+        op: Option.Some("inc"),
+        kind: Option.Some(verify.FailureKind.Custom("over_limit")),
+    ).assert_caught()
+}

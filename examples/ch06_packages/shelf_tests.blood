@@ -1,0 +1,32 @@
+namespace ch06.tests
+
+/// テスト用に本を1冊作る小さなヘルパー。
+priv fn book(title: str, author: str, pages: u64) -> ch06.model.Book {
+    ch06.model.Book.from_parts(title, author, pages)
+}
+
+test "a new shelf is empty" {
+    let shelf = ch06.shelf.Shelf.new()
+    assert shelf.len() == 0
+    assert shelf.total_pages() == 0
+}
+
+test "books add up" {
+    let shelf = ch06.shelf.Shelf.new()
+    shelf.add(book("A", "ann", 100))
+    shelf.add(book("B", "bob", 250))
+    assert shelf.len() == 2
+    assert shelf.total_pages() == 350
+    assert shelf.titles_by("ann") == ["A"]
+    assert shelf.titles_by("nobody").len() == 0
+}
+
+test "pages classify into size labels" {
+    let short = book("短編", "ann", 80)
+    let normal = book("中編", "ann", 200)
+    let long = book("長編", "ann", 500)
+    assert short.size_label() == "短い"
+    assert normal.size_label() == "普通"
+    assert long.size_label() == "長い"
+    assert ch06.model.Book.from_parts("x", "  ann  ", 10).author == "ann"
+}

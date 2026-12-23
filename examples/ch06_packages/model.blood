@@ -1,0 +1,33 @@
+namespace ch06.model
+
+/// 1冊の本。別ファイルから読めるようにフィールドにも pub を付ける。
+pub struct Book {
+    pub title: str,
+    pub author: str,
+    pub pages: u64,
+}
+
+/// 本の長さを「短い / 普通 / 長い」に分類する。
+pub fn Book.size_label(b: Book) -> str {
+    if b.pages <= 150 {
+        "短い"
+    } else if b.pages <= 350 {
+        "普通"
+    } else {
+        "長い"
+    }
+}
+
+/// ch06.model の中だけで使う補助関数。他の namespace や他パッケージからは見えない。
+priv fn clean(s: str) -> str {
+    s.trim()
+}
+
+/// 著者名を整えて本を作る。priv fn は同じファイル（同じ namespace）から呼べる。
+pub fn Book.from_parts(title: str, author: str, pages: u64) -> Book {
+    Book {
+        title: title.clone(),
+        author: clean(author).clone(),
+        pages,
+    }
+}

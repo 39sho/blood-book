@@ -1,0 +1,6 @@
+/// 小さな読書管理ライブラリ。複数ファイルを1つのパッケージにまとめる。
+Package {
+    name: "ch06_packages"
+    version: "0.1.0"
+    entry: "ch06.main"
+}

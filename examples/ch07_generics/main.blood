@@ -1,0 +1,121 @@
+namespace ch07
+
+/// 何かを短い説明文にできる、という性質。
+pub trait Described {
+    fn describe(x: Self) -> str;
+}
+
+/// 本の説明を実装する。
+@derive(Copy, Eq)
+pub struct BookInfo {
+    pages: u64,
+}
+
+impl Described for BookInfo {
+    fn describe(x: BookInfo) -> str {
+        "本（${x.pages}ページ）"
+    }
+}
+
+/// 映画の説明を実装する。
+@derive(Copy, Eq)
+pub struct FilmInfo {
+    minutes: u64,
+}
+
+impl Described for FilmInfo {
+    fn describe(x: FilmInfo) -> str {
+        "映画（${x.minutes}分）"
+    }
+}
+
+/// どんな Described でも紹介文を作れる。ジェネリクス + トレイト境界。
+pub fn introduce<T: Described>(item: T) -> str {
+    "本日の1本: ${Described.describe(item)}"
+}
+
+/// 2つの値をまとめるジェネリック構造体。
+pub struct Pair<A, B> {
+    first: A,
+    second: B,
+}
+
+/// 中身の型を入れ替える。
+pub fn swap<A, B>(move p: Pair<A, B>) -> Pair<B, A> {
+    Pair { first: p.second, second: p.first }
+}
+
+/// 2つの値を比較して大きい方を返す。Ord と Copy を要求する。
+pub fn bigger<T: std.Ord + std.Copy>(a: T, b: T) -> T {
+    if a > b { a } else { b }
+}
+
+/// 文字列を単語に分け、単語ごとの出現回数を数える。
+pub fn word_counts(text: str) -> Map<str, u64> {
+    let counts: Map<str, u64> = Map.new()
+    for word in text.split(" ") {
+        let next = (counts.lookup_str(word) ?? 0) + 1
+        counts.insert(word.clone(), next)
+    }
+    counts
+}
+
+/// 偶数だけ残して2倍し、合計する。クロージャの例。
+pub fn even_doubled_sum(xs: Vec<u64>) -> u64 {
+    let evens = xs.filter { x => x % 2 == 0 }
+    let doubled = evens.map { x => x * 2 }
+    doubled.fold(0) { acc, x => acc + x }
+}
+
+/// 点数の高い順に並べ替える。sort_by に比較クロージャを渡す。
+pub fn ranked(move scores: Vec<u64>) -> Vec<u64> {
+    scores.sort_by { a, b => b.cmp(a) }
+    scores
+}
+
+/// 重複しない著者名だけを数える。Set は重複を無視する。
+pub fn unique_authors(authors: Vec<str>) -> u64 {
+    let seen: Set<str> = Set.new()
+    for author in authors {
+        seen.insert(author.clone())
+    }
+    seen.len()
+}
+
+test "a trait can be implemented by two types" {
+    assert introduce(BookInfo { pages: 320 }) == "本日の1本: 本（320ページ）"
+    assert introduce(FilmInfo { minutes: 95 }) == "本日の1本: 映画（95分）"
+}
+
+test "generic structs and functions" {
+    let p: Pair<u64, str> = Pair { first: 7, second: "blood" }
+    let q = swap(move p)
+    assert q.first == "blood"
+    assert q.second == 7
+    assert bigger<u64>(3, 9) == 9
+    assert bigger<i64>(-2, 5) == 5
+}
+
+test "word counts with Map" {
+    let counts = word_counts("blood rust blood wasm blood")
+    assert counts.len() == 3
+    assert counts.lookup_str("blood") == .Some(3)
+    assert counts.lookup_str("rust") == .Some(1)
+    assert counts.lookup_str("nope") == .None
+    let missing = counts.lookup_str("nope") ?? 0
+    assert missing == 0
+}
+
+test "closures transform a vector" {
+    let xs: Vec<u64> = [1, 2, 3, 4, 5, 6]
+    assert even_doubled_sum(xs) == 24
+    let scores: Vec<u64> = [40, 90, 70]
+    let top = ranked(move scores)
+    let want: Vec<u64> = [90, 70, 40]
+    assert top == want
+}
+
+test "a Set keeps each author once" {
+    let authors: Vec<str> = ["ann", "bob", "ann", "ann", "bob"]
+    assert unique_authors(authors) == 2
+}

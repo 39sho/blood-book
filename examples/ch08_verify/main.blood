@@ -1,0 +1,125 @@
+namespace ch08
+
+/// パーセントを 0..=100 に収める。
+pub fn clamp_percent(n: u64) -> u64 {
+    if n > 100 { 100 } else { n }
+}
+
+/// テスト用の、入力にバグを仕込める改札モデル。
+@derive(Copy, Eq, Hash)
+struct GateState {
+    locked: bool,
+    passed: bool,
+}
+
+@derive(Copy, Eq, Hash)
+enum GateAct {
+    Unlock,
+    Lock,
+    Pass,
+}
+
+@derive(Copy)
+pub struct GateModel {
+    bug: bool,
+}
+
+impl verify.Model<GateState, GateAct> for GateModel {
+    fn init(_m: Self, mut out: Vec<GateState>) {
+        out.push(GateState { locked: true, passed: false })
+    }
+
+    fn actions(m: Self, s: GateState, mut out: Vec<GateAct>) {
+        if s.passed { return }
+        if s.locked {
+            out.push(GateAct.Unlock)
+            if m.bug { out.push(GateAct.Pass) }
+        } else {
+            out.push(GateAct.Lock)
+            out.push(GateAct.Pass)
+        }
+    }
+
+    fn step(m: Self, s: GateState, a: GateAct) -> Option<GateState> {
+        match a {
+            GateAct.Unlock => if s.locked && !s.passed {
+                .Some(GateState { locked: false, passed: s.passed })
+            } else {
+                .None
+            },
+            GateAct.Lock => if !s.locked && !s.passed {
+                .Some(GateState { locked: true, passed: s.passed })
+            } else {
+                .None
+            },
+            GateAct.Pass => if !s.passed && (!s.locked || m.bug) {
+                .Some(GateState { locked: s.locked, passed: true })
+            } else {
+                .None
+            },
+        }
+    }
+
+    fn check(_m: Self, s: GateState, mut broken: Vec<verify.FailureId>) {
+        if s.passed && s.locked {
+            broken.push(verify.FailureId.invariant("pass", verify.FailureKind.Custom("passed_while_locked")))
+        }
+    }
+}
+
+test "ordinary test: clamp keeps values in range" {
+    assert clamp_percent(0) == 0
+    assert clamp_percent(42) == 42
+    assert clamp_percent(100) == 100
+    assert clamp_percent(101) == 100
+}
+
+test "property: clamping twice is the same as clamping once" {
+    verify.property(seed: 42u64, trials: 200u64) { mut t =>
+        let n = t.draw<u64>()
+        clamp_percent(clamp_percent(n)) == clamp_percent(n) && clamp_percent(n) <= 100
+    }
+}
+
+test "property: reverse twice is identity" {
+    verify.property(seed: 7u64, trials: 100u64) { mut t =>
+        let xs = t.vec<u64>(16u64) { mut t => t.draw<u64>() }
+        let rev: Vec<u64> = []
+        let i = xs.len()
+        while i > 0u64 {
+            i -= 1
+            rev.push(xs[i])
+        }
+        let back: Vec<u64> = []
+        let j = rev.len()
+        while j > 0u64 {
+            j -= 1
+            back.push(rev[j])
+        }
+        let same = back.len() == xs.len()
+        let k = 0
+        while k < xs.len() {
+            if back[k] != xs[k] { same = false }
+            k += 1
+        }
+        same
+    }
+}
+
+test "model checker proves the sound gate has no way to pass while locked" {
+    let sp = verify.spec<GateModel, GateState, GateAct>(GateModel { bug: false })
+    let explored = sp.try_explore(.{ name: "gate-sound", deadlock: false })
+    assert explored.verdict is .Proved { .. }
+    explored.verdict.assert_ok()
+}
+
+test "mutation gate catches the planted bug" {
+    let sp = verify.spec<GateModel, GateState, GateAct>(GateModel { bug: true })
+    let bad = sp.try_explore(.{ name: "gate-bug", deadlock: false }).verdict
+    verify.breaks(
+        "tailgate",
+        bad,
+        op: Option.Some("pass"),
+        kind: Option.Some(verify.FailureKind.Custom("passed_while_locked")),
+    ).assert_caught()
+}

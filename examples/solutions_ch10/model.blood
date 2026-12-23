@@ -1,0 +1,94 @@
+namespace reading_log.model
+
+/// 読書メモ1件。JSON にそのまま保存できるよう std.Json を導出する。
+@derive(std.Json, std.Eq)
+pub struct Entry {
+    pub id: u64,
+    pub title: str,
+    pub done: bool,
+}
+
+/// 読書メモ全体。entries は追加順に並ぶ。
+@derive(std.Json, std.Eq)
+pub struct Log {
+    pub entries: Vec<Entry>,
+}
+
+/// 記録が何件あるか。
+pub fn Log.len(l: Log) -> u64 {
+    l.entries.len()
+}
+
+/// 次に使う番号。既存の最大 id + 1 を返す。
+pub fn Log.next_id(l: Log) -> u64 {
+    let max: u64 = 0
+    for e in l.entries {
+        if e.id > max { max = e.id }
+    }
+    max + 1
+}
+
+/// タイトルを追加し、割り当てた番号を返す。
+pub fn Log.add(mut l: Log, title: str) -> u64 {
+    let id = l.next_id()
+    l.entries.push(Entry { id, title: title.clone(), done: false })
+    id
+}
+
+/// id が一致する最初の位置を返す。
+pub fn Log.find_index(l: Log, id: u64) -> Option<u64> {
+    for i in 0..l.entries.len() {
+        if l.entries[i].id == id {
+            return .Some(i)
+        }
+    }
+    .None
+}
+
+/// 完了済みにする。見つからなければ false。すでに完了なら false。
+pub fn Log.mark_done(mut l: Log, id: u64) -> bool {
+    let .Some(i) = l.find_index(id) else {
+        return false
+    }
+    if l.entries[i].done { return false }
+    l.entries[i].done = true
+    true
+}
+
+/// 1件削除する。見つからなければ false。
+pub fn Log.remove(mut l: Log, id: u64) -> bool {
+    let .Some(i) = l.find_index(id) else {
+        return false
+    }
+    try {
+        let _ = l.entries.remove(i)?
+    } catch {
+        std.NotFound { .. } => return false,
+    }
+    true
+}
+
+/// word をタイトルに含む記録の行を集める。第10章の演習で追加。
+pub fn Log.search_lines(l: Log, word: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for e in l.entries {
+        if e.title.contains(word) {
+            let mark = if e.done { "x" } else { " " }
+            out.push("[$mark] #${e.id} ${e.title}")
+        }
+    }
+    out
+}
+
+/// 一覧を人間が読みやすい文字列にする。
+pub fn Log.render(l: Log) -> str {
+    if l.entries.len() == 0 {
+        return "まだ何も記録されていません。\n"
+    }
+    let out: str = ""
+    for e in l.entries {
+        let mark = if e.done { "x" } else { " " }
+        out.push("[$mark] #${e.id} ${e.title}\n")
+    }
+    out
+}

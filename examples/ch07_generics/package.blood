@@ -1,0 +1,4 @@
+Package {
+    name: "ch07_generics"
+    version: "0.1.0"
+}

@@ -1,0 +1,33 @@
+namespace reading_log.store
+
+/// 読み書きの失敗を1つのエラー型にまとめる。
+pub struct StoreError {
+    pub message: str,
+}
+
+/// JSON ファイルを読む。ファイルがまだ無ければ空のログを返す。
+pub fn load(path: str) -> reading_log.model.Log needs { std.sys.Fs } fails { StoreError } {
+    let text: str = try {
+        std.sys.Fs.read_text(path)?
+    } catch {
+        std.sys.IoError { kind: .NotFound, .. } => return reading_log.model.Log { entries: [] },
+        std.sys.IoError { kind, .. } => fail StoreError { message: "読み込みに失敗しました（$kind）: $path" },
+        std.Malformed { .. } => fail StoreError { message: "UTF-8 として読めません: $path" },
+    }
+    try {
+        std.json.decode<reading_log.model.Log>(text)?
+    } catch {
+        std.json.Bad { .. } => fail StoreError { message: "JSON として読めません: $path" },
+    }
+}
+
+/// JSON に変換して原子的に書き込む。
+pub fn save(path: str, log: reading_log.model.Log) needs { std.sys.Fs } fails { StoreError } {
+    let text = std.json.encode<reading_log.model.Log>(log)
+    let bytes: Vec<u8> = std.bytes.of_str(text)
+    try {
+        std.sys.Fs.write_atomic(path, bytes)?
+    } catch {
+        std.sys.IoError { kind, .. } => fail StoreError { message: "保存に失敗しました（$kind）: $path" },
+    }
+}

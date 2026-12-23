@@ -1,0 +1,157 @@
+---
+import { bookParts } from '../data/book.mjs';
+
+const features = [
+	{
+		num: '01',
+		title: '手で打つ',
+		body: 'コピー＆ペーストではなく、一度は自分の指で打ち込む。特に mut と move の位置は、打つと記憶に残ります。',
+		tag: 'let / mut / move',
+	},
+	{
+		num: '02',
+		title: 'わざと壊す',
+		body: '各章の「わざと失敗してみる」で、実際のコンパイル診断を読む。エラーを憎むのではなく、直し方のヒントが書かれた手紙として読む。',
+		tag: 'わざと失敗してみる',
+	},
+	{
+		num: '03',
+		title: 'テストで確かめる',
+		body: '書いたコードは blood test で確かめる。後半ではプロパティテスト、モデル検査、バグを仕込んだ変異テストまで進む。',
+		tag: 'blood test',
+	},
+	{
+		num: '04',
+		title: '勉強会で読む',
+		body: '準備回と全6回（90分）の進行案、各回の問い、1日合宿プランを付録 A に用意。一人でも、みんなでも読める。',
+		tag: '付録 A',
+	},
+];
+---
+
+<div class="book-home not-content">
+	<section class="book-section book-intro">
+		<div class="book-section-head">
+			<p class="book-kicker">この本について</p>
+			<h2 class="book-display">
+				AI が書く時代に、<br /><em>人間が読むコード</em>を。
+			</h2>
+		</div>
+		<div class="book-intro-body">
+			<p class="book-lead">
+				本書は、若いプログラミング言語 <strong>Blood 0.0.19</strong> を、人間が自分の手と頭で書いて学ぶためのガイドブックです。TRPL（The Rust Programming Language）のように、語りかける本文、動くコード、わざと失敗するコード、章末の演習を通して、少しずつ読み進められます。
+			</p>
+			<p>
+				「AI に書かせればいいのでは？」と思うかもしれません。Blood はもともとエージェントが扱いやすいように設計された言語です。だからこそ、その設計を人間が読むと面白い。所有権、<code>fails</code> と <code>needs</code> によるエフェクト、テスト層、モデル検査、構造化された並行性——これらを自分の指で打ち込み、コンパイラの診断を読み、テストを走らせると、AI に出力されたコードを眺めるだけでは得られない「分かった」があります。
+			</p>
+			<p>
+				本書はその「分かった」を、勉強会の机で共有するための一冊です。
+			</p>
+			<ul class="book-tags" aria-label="対象読者">
+				<li>プログラミング経験があれば OK</li>
+				<li>Rust の知識は不要</li>
+				<li>手を動かして学びたい人</li>
+			</ul>
+		</div>
+		<blockquote class="book-pullquote">
+			<p>エラーを憎むのではなく、手紙として読む。</p>
+		</blockquote>
+	</section>
+
+	<div class="book-stats" role="list" aria-label="本書の規模と検証">
+		<div class="book-stat" role="listitem">
+			<span class="book-stat-num">10<small>＋寄り道</small></span>
+			<span class="book-stat-label">章</span>
+		</div>
+		<div class="book-stat" role="listitem">
+			<span class="book-stat-num">A–D</span>
+			<span class="book-stat-label">付録</span>
+		</div>
+		<div class="book-stat" role="listitem">
+			<span class="book-stat-num">66</span>
+			<span class="book-stat-label">テスト成功</span>
+		</div>
+		<div class="book-stat" role="listitem">
+			<span class="book-stat-num">0.0.19</span>
+			<span class="book-stat-label">検証した Blood</span>
+		</div>
+	</div>
+
+	<section class="book-section book-features">
+		<div class="book-section-head book-section-head-row">
+			<div>
+				<p class="book-kicker">読みどころ</p>
+				<h2 class="book-display">読んで、打って、<em>壊して</em>、直す。</h2>
+			</div>
+			<p class="book-section-note">
+				各章は「学習目標 → 本文 → わざと失敗 → 演習 → まとめ」の順で進みます。エラーを読む時間を、わざと多めに取っています。
+			</p>
+		</div>
+		<div class="book-feature-grid">
+			{features.map((feature) => (
+				<article class="book-feature">
+					<span class="book-feature-num">{feature.num}</span>
+					<h3 class="book-feature-title">{feature.title}</h3>
+					<p class="book-feature-body">{feature.body}</p>
+					<span class="book-feature-tag">{feature.tag}</span>
+				</article>
+			))}
+		</div>
+	</section>
+
+	<section class="book-section book-contents" id="contents">
+		<div class="book-section-head">
+			<p class="book-kicker">目次</p>
+			<h2 class="book-display">Contents</h2>
+		</div>
+		<div class="book-parts">
+			{bookParts.map((part) => (
+				<section class="book-part">
+					<div class="book-part-head">
+						<p class="book-part-eyebrow">{part.eyebrow}</p>
+						<h3 class="book-part-title">{part.label}</h3>
+					</div>
+					<ol class="book-chapter-list">
+						{part.items.map((item) => (
+							<li>
+								<a class="book-chapter-card" href={`/${item.slug}/`}>
+									<span class="book-chapter-mark">{item.mark}</span>
+									<span class="book-chapter-info">
+										<span class="book-chapter-title">{item.title}</span>
+										<span class="book-chapter-blurb">{item.blurb}</span>
+									</span>
+									<span class="book-chapter-arrow" aria-hidden="true">→</span>
+								</a>
+							</li>
+						))}
+					</ol>
+				</section>
+			))}
+		</div>
+	</section>
+
+	<section class="book-cta">
+		<div class="book-cta-inner">
+			<div class="book-cta-left">
+				<p class="book-kicker book-kicker-light">はじめの一歩</p>
+				<h2 class="book-cta-title"><span class="book-cta-line">血は赤い。</span><span class="book-cta-line">コードは手で書く。</span></h2>
+			</div>
+			<div class="book-cta-right">
+				<p>
+					必要なのは、Blood 0.0.19 と、何かしらのプログラミング経験だけ。まずは前書きで本書の読み方を確認し、第1章で最初の <code>blood test</code> を走らせましょう。
+				</p>
+				<div class="book-actions">
+					<a class="book-btn book-btn-light" href="/guide/preface/">
+						<span>前書きから読む</span><span class="book-btn-arrow" aria-hidden="true">→</span>
+					</a>
+					<a class="book-btn book-btn-outline-light" href="/guide/ch01-hello/">
+						<span>第1章 Hello, Blood!</span><span class="book-btn-arrow" aria-hidden="true">→</span>
+					</a>
+				</div>
+				<p class="book-cta-fine">
+					Blood は early pre-alpha であり、後方互換性は約束されていません。暗号・TLS 機能は未監査で、本番利用は禁止されています。本書は Blood の非公式学習ガイドです。
+				</p>
+			</div>
+		</div>
+	</section>
+</div>

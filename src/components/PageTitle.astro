@@ -1,0 +1,14 @@
+---
+const { data } = Astro.locals.starlightRoute.entry;
+const title = data.title ?? 'Blood を手で書く本';
+---
+
+<div class="book-page-title">
+	<p class="book-page-kicker">
+		<span class="book-page-kicker-mark" aria-hidden="true"></span>
+		<span>Blood 0.0.19</span>
+		<span class="book-page-kicker-sep">/</span>
+		<span>学習ガイド</span>
+	</p>
+	<h1 id="_top">{title}</h1>
+</div>

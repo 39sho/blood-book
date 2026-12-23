@@ -1,0 +1,36 @@
+namespace answers.ch02
+
+/// n 番目のフィボナッチ数。F(0) = 0, F(1) = 1。状態つき loop で回す。
+pub fn fib(n: u64) -> u64 {
+    loop (i: u64 = 0, a: u64 = 0, b: u64 = 1) {
+        if i >= n { break a }
+        continue(i + 1, b, a + b)
+    }
+}
+
+/// 最後に現れる偶数を返す。偶数がなければ .None。
+pub fn last_even(xs: Vec<u64>) -> Option<u64> {
+    let best: Option<u64> = .None
+    for x in xs {
+        if x % 2 == 0 {
+            best = .Some(x)
+        }
+    }
+    best
+}
+
+test "fib uses three loop variables" {
+    assert fib(0) == 0
+    assert fib(1) == 1
+    assert fib(10) == 55
+    assert fib(20) == 6765
+}
+
+test "last_even remembers the latest match" {
+    let nums: Vec<u64> = [3, 8, 5, 12, 7]
+    assert last_even(nums) is .Some(12)
+    let odds: Vec<u64> = [1, 3, 5]
+    assert last_even(odds) is .None
+    let empty: Vec<u64> = []
+    assert last_even(empty) is .None
+}

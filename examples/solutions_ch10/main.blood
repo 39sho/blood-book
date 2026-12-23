@@ -1,0 +1,104 @@
+namespace reading_log
+
+/// コマンドラインのサブコマンド。
+@derive(cli.Command)
+@cli.Command(name: "reading-log", about: "読書メモを JSON ファイルに残す")
+pub enum Command {
+    @cli.Command(help: "読書メモを追加する")
+    Add {
+        @cli.Command(positional: true, help: "本のタイトル")
+        title: str,
+    },
+    @cli.Command(help: "読書メモを一覧する")
+    List,
+    @cli.Command(help: "読了にする")
+    Done {
+        @cli.Command(positional: true, help: "エントリ番号")
+        id: u64,
+    },
+    @cli.Command(help: "エントリを削除する")
+    Remove {
+        @cli.Command(positional: true, help: "エントリ番号")
+        id: u64,
+    },
+    @cli.Command(help: "タイトルを検索する")
+    Search {
+        @cli.Command(positional: true, help: "タイトルに含まれる語")
+        word: str,
+    },
+}
+
+/// 1コマンドを実行し、画面に出す文字列を返す。
+pub fn execute(cmd: Command, path: str) -> str needs { std.sys.Fs } fails { reading_log.store.StoreError } {
+    let log = reading_log.store.load(path)?
+    match cmd {
+        .Add { title } => {
+            let id = log.add(title)
+            reading_log.store.save(path, log)?
+            "追加しました: #$id ${title}"
+        },
+        .List => log.render(),
+        .Done { id } => {
+            if log.mark_done(id) {
+                reading_log.store.save(path, log)?
+                "完了にしました: #$id"
+            } else {
+                "見つかりません、またはすでに完了しています: #$id"
+            }
+        },
+        .Remove { id } => {
+            if log.remove(id) {
+                reading_log.store.save(path, log)?
+                "削除しました: #$id"
+            } else {
+                "見つかりません: #$id"
+            }
+        },
+        .Search { word } => {
+            let lines = log.search_lines(word)
+            if lines.len() == 0 {
+                "見つかりません: $word"
+            } else {
+                let out: str = ""
+                for line in lines {
+                    out.push(line)
+                    out.push("\n")
+                }
+                out
+            }
+        },
+    }
+}
+
+/// 末尾に改行がなければ補って標準出力に書く。
+fn print_result(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if text.ends_with("\n") {
+        std.sys.Stdio.write_out(text)?
+    } else {
+        std.sys.Stdio.write_out("$text\n")?
+    }
+}
+
+/// プログラムの入口。既定の保存先はカレントディレクトリの reading-log.json。
+pub fn main() -> u8 needs { std.sys.Host } {
+    let args = std.os.args()
+    let cmd: Command = try {
+        cli.parse<Command>(args)?
+    } catch {
+        u => return cli.report(u),
+    }
+    let text: str = try {
+        execute(cmd, "reading-log.json")?
+    } catch {
+        reading_log.store.StoreError { message } => {
+            std.sys.Stdio.eprintln("reading-log: $message")
+            return 1
+        },
+    }
+    try {
+        print_result(text)?
+        0
+    } catch {
+        std.sys.IoError { .. } => 1,
+    }
+}

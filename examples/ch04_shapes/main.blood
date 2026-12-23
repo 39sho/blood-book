@@ -1,0 +1,166 @@
+namespace ch04
+
+/// タスクの優先度。Copy なので代入や関数渡しでコピーされる。
+@derive(Copy, Eq)
+pub enum Priority {
+    Low,
+    Normal,
+    High,
+}
+
+/// 優先度を数値の重みに変えるメソッド。
+pub fn Priority.weight(p: Priority) -> u64 {
+    match p {
+        .Low => 1,
+        .Normal => 2,
+        .High => 3,
+    }
+}
+
+/// タスクの状態。名前付きフィールドを持つ列挙型。
+@derive(Copy, Eq)
+pub enum Status {
+    Todo,
+    Doing { since_day: u64 },
+    Done { day: u64 },
+}
+
+/// 1つのタスク。status は省略できるフィールド。
+@derive(Eq)
+pub struct Task {
+    id: u64,
+    title: str,
+    priority: Priority,
+    status: Status = Status.Todo,
+}
+
+/// 新しいタスクを作る。文字列は clone して所有権を自分で持つ。
+pub fn Task.new(id: u64, title: str, priority: Priority) -> Task {
+    Task { id, title: title.clone(), priority }
+}
+
+/// done フラグの代わりに状態を確認する短いメソッド。
+pub fn Task.done_check(t: Task) -> bool {
+    t.status is .Done { .. }
+}
+
+/// タスクを完了にする。構造体を書き換えるので、レシーバは mut。
+pub fn Task.finish(mut t: Task, day: u64) {
+    t.status = Status.Done { day }
+}
+
+/// 1日進める。状態ごとに次の状態を返す。
+pub fn Task.next_day(move t: Task) -> Task {
+    match t.status {
+        .Todo => Task {
+            status: Status.Doing { since_day: 1 },
+            ..t
+        },
+        .Doing { since_day } => Task {
+            status: Status.Doing { since_day: since_day + 1 },
+            ..t
+        },
+        .Done { .. } => t,
+    }
+}
+
+/// 状態を日本語の説明にする。
+pub fn Task.describe(t: Task) -> str {
+    match t.status {
+        .Todo => "未着手",
+        .Doing { since_day } => "着手中（${since_day}日目）",
+        .Done { day } => "完了（${day}日目）",
+    }
+}
+
+/// 完了しているかどうかを is で判定する。
+pub fn Task.is_done(t: Task) -> bool {
+    t.status is .Done { .. }
+}
+
+/// id が一致する最初のタスクの位置を返す。
+pub fn find_task(tasks: Vec<Task>, id: u64) -> Option<u64> {
+    for i in 0..tasks.len() {
+        if tasks[i].id == id {
+            return .Some(i)
+        }
+    }
+    .None
+}
+
+/// 見つからなければ既定の文字列を返す。let ... else の例。
+pub fn title_or(tasks: Vec<Task>, id: u64) -> str {
+    let .Some(i) = find_task(tasks, id) else {
+        return "見つからない"
+    }
+    tasks[i].title.clone()
+}
+
+/// 優先度の変換に失敗したときのエラー。エラー型は struct か enum にする。
+pub struct BadPriority {
+    text: str,
+}
+
+/// 文字列を優先度に変換する。失敗は Result で返す。
+pub fn parse_priority(s: str) -> Result<Priority, BadPriority> {
+    match s {
+        "low" => .Ok(.Low),
+        "normal" => .Ok(.Normal),
+        "high" => .Ok(.High),
+        _ => .Err(BadPriority { text: s.clone() }),
+    }
+}
+
+test "struct fields and methods" {
+    let t = Task.new(1, "Blood を手で書く", Priority.High)
+    assert t.id == 1
+    assert t.done_check() == false
+}
+
+test "copy enums and their methods" {
+    let p = Priority.High
+    assert p.weight() == 3
+    assert Priority.Low.weight() == 1
+    let q = p
+    assert q == p
+}
+
+test "state transitions with struct update syntax" {
+    let t0 = Task.new(1, "原稿を書く", Priority.Normal)
+    assert t0.status is .Todo
+    let t1 = t0.next_day()
+    assert t1.status is .Doing { since_day: 1 }
+    assert t1.title == "原稿を書く"
+    let t2 = t1.next_day()
+    assert t2.status is .Doing { since_day: 2 }
+    assert t2.describe() == "着手中（2日目）"
+    t2.finish(5)
+    assert t2.is_done()
+    assert t2.describe() == "完了（5日目）"
+    assert t2.next_day().status is .Done { day: 5 }
+}
+
+test "looking up tasks with Option and let else" {
+    let tasks: Vec<Task> = [
+        Task.new(1, "起きる", Priority.High),
+        Task.new(2, "Blood を書く", Priority.High),
+    ]
+    assert find_task(tasks, 2) is .Some(1)
+    assert find_task(tasks, 99) is .None
+    assert title_or(tasks, 2) == "Blood を書く"
+    assert title_or(tasks, 99) == "見つからない"
+}
+
+test "Result and unwrap_or" {
+    let p = parse_priority("high").unwrap_or(Priority.Low)
+    assert p == Priority.High
+    let bad = parse_priority("urgent").unwrap_or(Priority.Normal)
+    assert bad == Priority.Normal
+    let msg = try {
+        let _ = parse_priority("urgent")?
+        "ok"
+    } catch {
+        BadPriority { .. } => "failed"
+    }
+    assert msg == "failed"
+}

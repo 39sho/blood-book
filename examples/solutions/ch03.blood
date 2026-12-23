@@ -1,0 +1,35 @@
+namespace answers.ch03
+
+/// 4文字以上の単語の数を数える。words は借りるだけ。
+pub fn count_long(words: Vec<str>) -> u64 {
+    let count: u64 = 0
+    for w in words {
+        if w.len() >= 4 {
+            count += 1
+        }
+    }
+    count
+}
+
+/// 4文字以上の単語だけを集めた新しい Vec を返す。words の所有権は受け取る。
+pub fn keep_long(move words: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for w in move words {
+        if w.len() >= 4 {
+            out.push(w)
+        }
+    }
+    out
+}
+
+test "count_long borrows and keep_long consumes" {
+    let words: Vec<str> = ["blood", "rust", "wasm", "go", "human"]
+    assert count_long(words) == 4
+    assert count_long(words) == 4
+    let long = keep_long(move words)
+    assert long.len() == 4
+    assert long[0] == "blood"
+    assert long[1] == "rust"
+    assert long[2] == "wasm"
+    assert long[3] == "human"
+}

@@ -1,0 +1,11 @@
+namespace answers.ch01
+
+/// 別れの挨拶を返す。第1章の演習。
+pub fn farewell(name: str) -> str {
+    "さようなら、$name！\n"
+}
+
+test "farewell includes the name" {
+    assert farewell("Blood") == "さようなら、Blood！\n"
+    assert farewell("人間") == "さようなら、人間！\n"
+}

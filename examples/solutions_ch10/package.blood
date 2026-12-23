@@ -1,0 +1,6 @@
+/// 第10章の演習解答: search サブコマンドを追加した reading-log。
+Package {
+    name: "reading_log_plus"
+    version: "0.1.0"
+    entry: "reading_log.main"
+}
