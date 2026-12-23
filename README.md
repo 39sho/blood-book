@@ -4,7 +4,7 @@
 
 > 血は赤い。コードは手で書く。
 
-**ブラウザで試す**: [Blood Playground](https://blood-playground.39sho.workers.dev/) — ブラウザ内の Linux（unkernel）で本物の Blood 0.0.19 コンパイラを動かし、`check` と VM テストを実行できます（[ソース](https://github.com/39sho/blood-playground)）。
+**ブラウザで試す**: [Blood Playground](https://blood-playground.39sho.workers.dev/) — ブラウザ内の Linux（unkernel）で本物の Blood 0.0.19 コンパイラを動かし、`check`・VM テスト・`main` の実行ができます（[ソース](https://github.com/39sho/blood-playground)）。
 
 > **注意：未校閲の草稿です**
 > 本書は AI が執筆した草稿であり、人間による校閲・監修を受けていません。コード例は Blood 0.0.19 のツールチェーンで自動検証していますが、説明の正確さや最新の仕様との一致は保証されません。誤りを見つけたら [Issue](https://github.com/39sho/blood-book/issues) でお知らせください。
