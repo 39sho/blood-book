@@ -1457,6 +1457,60 @@ mobile-starlight-toc .toggle {
 	font-weight: 500;
 }
 
+/* Unreviewed-draft notice */
+.book-notice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 0.9rem;
+	max-width: 76rem;
+	margin-inline: auto;
+	padding: 1.05rem clamp(1.25rem, 5vw, 4rem) 1.1rem;
+	border-bottom: 1px solid var(--book-line);
+	color: var(--book-ink-soft);
+	font-size: 0.86rem;
+	line-height: 1.85;
+}
+
+.book-notice-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	flex: none;
+	margin: 0;
+	color: var(--book-accent-text);
+	font-family: var(--book-mono);
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	line-height: 1.85;
+	white-space: nowrap;
+}
+
+.book-notice-label::before {
+	content: '';
+	width: 0.42rem;
+	height: 0.42rem;
+	border-radius: 50%;
+	background: var(--book-accent-fill);
+}
+
+.book-notice-body {
+	margin: 0;
+}
+
+.book-notice-body strong {
+	color: var(--book-ink);
+	font-weight: 600;
+}
+
+.book-notice a {
+	color: var(--book-accent-text);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.18em;
+}
+
 /* Intro / manifesto */
 .book-intro {
 	display: grid;

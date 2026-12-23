@@ -4,6 +4,9 @@
 
 > 血は赤い。コードは手で書く。
 
+> **注意：未校閲の草稿です**
+> 本書は AI が執筆した草稿であり、人間による校閲・監修を受けていません。コード例は Blood 0.0.19 のツールチェーンで自動検証していますが、説明の正確さや最新の仕様との一致は保証されません。誤りを見つけたら [Issue](https://github.com/39sho/blood-book/issues) でお知らせください。
+
 Blood を自分の手と頭で書いて学ぶための、非公式の学習ガイドです。本文は [Astro Starlight](https://starlight.astro.build/) で作り、Cloudflare Workers の Static Assets として配信します。
 
 ## 収録内容
