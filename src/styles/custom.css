@@ -1786,6 +1786,54 @@ mobile-starlight-toc .toggle {
 	line-height: 1.5;
 }
 
+/* Playground */
+.book-playground {
+	padding-top: 0.6rem;
+}
+
+.book-playground-lead {
+	max-width: 42rem;
+	margin: 0.95rem 0 0;
+	color: var(--book-muted);
+	font-size: 0.92rem;
+	line-height: 1.95;
+}
+
+.book-playground-frame {
+	margin-top: 1.9rem;
+	overflow: hidden;
+	border: 1px solid var(--book-line-strong);
+	border-radius: 0.35rem;
+	background: var(--book-surface);
+	box-shadow: var(--book-shadow);
+}
+
+.book-playground-frame iframe {
+	display: block;
+	width: 100%;
+	height: clamp(36rem, 78vh, 48rem);
+	border: 0;
+	background: var(--book-bg);
+}
+
+.book-playground-note {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.35rem 1.5rem;
+	margin: 0.85rem 0 0;
+	color: var(--book-muted);
+	font-size: 0.78rem;
+	line-height: 1.7;
+}
+
+.book-playground-note a {
+	color: var(--book-accent-text);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
 /* Contents */
 .book-contents {
 	padding-top: 0.6rem;
